@@ -1,0 +1,159 @@
+"use client";
+
+export type Usage = {
+  plan: string;
+  monthly_budget_usd: number;
+  spent_usd: number;
+  reserved_usd: number;
+  available_usd: number;
+};
+
+export type Me = {
+  user: { id: string; email: string; name: string };
+  workspace: { id: string; name: string; plan: string; role: string };
+  usage: Usage;
+  live_model: boolean;
+};
+
+export type Options = {
+  industry: string;
+  summary: string;
+  segments: string[];
+  buyer_types: string[];
+  use_cases: string[];
+  notable_players: { name: string; description: string }[];
+  angles: { id: string; label: string }[];
+  customer_sizes: string[];
+  regions: string[];
+  depths: { id: string; label: string; hint: string }[];
+};
+
+export type Brief = {
+  industry: string;
+  segment: string;
+  angle: string;
+  customer: { size: string[]; model: string };
+  region: string;
+  horizon_months: number;
+  depth: "quick" | "standard" | "deep";
+  modules: ("market_research" | "competitors")[];
+  known_competitors: string[];
+  notes: string;
+};
+
+export type Plan = {
+  modules: string[];
+  added: string[];
+  tasks: { id: string; module: string; kind: string; label: string; est_usd: number }[];
+  estimate_usd: number;
+  budget_usd: number;
+  minutes: string;
+  checkpoint: boolean;
+};
+
+export type Candidate = { name: string; website?: string; kind?: string; why?: string; source_url?: string };
+
+export type Run = {
+  id: string;
+  status: string;
+  stage: string;
+  depth: string;
+  brief: Brief;
+  plan: Plan;
+  progress: Record<string, { status: string; findings: number; last?: string }>;
+  competitor_candidates: Candidate[] | null;
+  approved_competitors: string[] | null;
+  estimate_usd: number;
+  budget_usd: number;
+  spent_usd: number;
+  budget_stopped: boolean;
+  error: string | null;
+  created_at: string;
+  finished_at: string | null;
+};
+
+export type RunEvent = { id: number; ts: string; kind: string; message: string };
+
+export type Finding = {
+  id: string;
+  module: string;
+  claim: string;
+  type: string;
+  entity: string;
+  sources: { url: string; title?: string; quote?: string; fetched_at?: string }[];
+  date_of_fact: string;
+  confidence: "high" | "medium" | "low";
+};
+
+export type MatrixRow = {
+  competitor: string;
+  kind: string;
+  positioning: string;
+  icp: string;
+  pricing: string;
+  gtm: string;
+  strengths: string;
+  weaknesses: string;
+  citations: string[];
+};
+
+export type ReportOut = {
+  run: Run;
+  reports: { module: string; title: string; markdown: string; data: Record<string, any> }[];
+  findings: Finding[];
+};
+
+const TOKEN_KEY = "pmr_token";
+
+export function getToken(): string | null {
+  try {
+    return localStorage.getItem(TOKEN_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function setToken(token: string | null) {
+  try {
+    if (token) localStorage.setItem(TOKEN_KEY, token);
+    else localStorage.removeItem(TOKEN_KEY);
+  } catch {
+    /* storage unavailable: session lasts for this page only */
+  }
+}
+
+export class ApiError extends Error {
+  constructor(public status: number, message: string, public detail?: any) {
+    super(message);
+  }
+}
+
+export async function api<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
+  const token = getToken();
+  const res = await fetch(`/api${path}`, {
+    method: init.method ?? (init.body ? "POST" : "GET"),
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: init.body ? JSON.stringify(init.body) : undefined,
+  });
+  if (!res.ok) {
+    let detail: any = undefined;
+    try {
+      detail = (await res.json()).detail;
+    } catch {
+      /* not JSON */
+    }
+    const message =
+      typeof detail === "string" ? detail : detail?.message ?? `Request failed (${res.status})`;
+    if (res.status === 401 && typeof window !== "undefined" && !path.startsWith("/auth")) {
+      setToken(null);
+      window.location.href = "/login";
+    }
+    throw new ApiError(res.status, message, detail);
+  }
+  return res.json() as Promise<T>;
+}
+
+export const usd = (n: number) => `$${n.toFixed(n < 1 ? 2 : 2)}`;

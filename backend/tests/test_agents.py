@@ -80,6 +80,13 @@ def test_cost_model():
     assert cost_usd(MODEL_MID, 0, 0, web_searches=100) == pytest.approx(1.0)
 
 
+def test_haiku_gets_the_basic_search_tool():
+    from app.tiers import MODEL_FAST, web_search_tool
+
+    assert web_search_tool(MODEL_FAST, 2)["type"] == "web_search_20250305"
+    assert web_search_tool(MODEL_MID, 2)["type"] == "web_search_20260209"
+
+
 def test_plan_scales_with_depth():
     quick = build_plan(Brief(industry="xy", depth="quick"), True)
     deep = build_plan(Brief(industry="xy", depth="deep"), True)

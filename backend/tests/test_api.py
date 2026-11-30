@@ -67,7 +67,7 @@ def test_full_run_with_checkpoint(client, fresh_db):
     assert report["run"]["spent_usd"] > 0
     with session_scope() as s:
         metered = s.scalar(select(func.sum(UsageEntry.cost_usd)).where(UsageEntry.run_id == run["id"]))
-    assert abs(metered - report["run"]["spent_usd"]) < 1e-6
+    assert abs(metered - report["run"]["spent_usd"]) < 1e-4  # API rounds to 4 decimals
     events = client.get(f"/api/runs/{run['id']}/events", headers=headers).json()
     assert events[-1]["kind"] == "done"
 

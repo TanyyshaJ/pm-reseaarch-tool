@@ -9,7 +9,7 @@ from typing import Any
 from app.agents.llm import Meter
 from app.agents.prompts import SCOUT_SYSTEM, today
 from app.cache import cache_get, cache_put, normalize
-from app.tiers import MODEL_FAST
+from app.tiers import MODEL_FAST, web_search_tool
 
 SCOUT_TTL_DAYS = 14
 
@@ -72,7 +72,7 @@ async def scout(meter: Meter, industry: str) -> tuple[dict[str, Any], bool]:
         model=MODEL_FAST,
         system=[{"type": "text", "text": f"{SCOUT_SYSTEM}\nToday is {today()}."}],
         messages=[{"role": "user", "content": f"Industry: {industry}"}],
-        tools=[{"type": "web_search_20260209", "name": "web_search", "max_uses": 3}],
+        tools=[web_search_tool(MODEL_FAST, 3)],
         output_schema=SCOUT_SCHEMA,
         max_tokens=4000,
         effort="low",

@@ -63,3 +63,9 @@ TIERS: dict[str, Tier] = {
 SCOUT_EST_USD = 0.04
 SYNTH_EST_USD = {"quick": 0.20, "standard": 0.40, "deep": 0.80}
 STOP_RESEARCH_AT = 0.90  # fraction of the run budget
+
+
+def web_search_tool(model: str, max_uses: int) -> dict:
+    """Dynamic filtering (_20260209) is not available on Haiku, so it gets the basic version."""
+    version = "web_search_20250305" if model == MODEL_FAST else "web_search_20260209"
+    return {"type": version, "name": "web_search", "max_uses": max_uses}

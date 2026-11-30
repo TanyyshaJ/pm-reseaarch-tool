@@ -18,7 +18,7 @@ from app.agents.librarian import Librarian
 from app.agents.llm import BudgetExhausted, Meter
 from app.agents.prompts import RESEARCH_SYSTEM, today
 from app.schemas import Brief, FindingIn
-from app.tiers import MODEL_MID
+from app.tiers import MODEL_MID, web_search_tool
 
 log = logging.getLogger(__name__)
 MAX_TURNS = 14
@@ -136,7 +136,7 @@ async def run_subagent(
 ) -> dict[str, Any] | None:
     """Run one sub-agent to completion and return the submit tool's input (or None)."""
     tools: list[dict[str, Any]] = [
-        {"type": "web_search_20260209", "name": "web_search", "max_uses": max_searches},
+        web_search_tool(MODEL_MID, max_searches),
         FETCH_PAGE_TOOL,
         *(extra_tools or []),
         submit_tool,

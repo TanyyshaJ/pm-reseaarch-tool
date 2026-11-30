@@ -56,9 +56,14 @@ class AnthropicLLM:
     """Real backend. Credentials resolve from ANTHROPIC_API_KEY or an `ant auth login` profile."""
 
     def __init__(self) -> None:
+        import os
+
         import anthropic
 
-        self._client = anthropic.AsyncAnthropic(max_retries=3)
+        # User-level keys aren't tied to a workspace; the API then needs the workspace named.
+        workspace = os.environ.get("ANTHROPIC_WORKSPACE_ID")
+        headers = {"anthropic-workspace-id": workspace} if workspace else None
+        self._client = anthropic.AsyncAnthropic(max_retries=3, default_headers=headers)
 
     async def create(
         self,
